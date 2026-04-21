@@ -23,8 +23,7 @@
     breaklines=true,                 
     captionpos=b,                    
     keepspaces=true,                 
-    numbers=left,                    
-    numbersep=5pt,                  
+    numbers=none,                    
     showspaces=false,                
     showstringspaces=false,
     tabsize=2
@@ -32,7 +31,7 @@
 
 \lstdefinestyle{termstyle}{
     backgroundcolor=\color{termbg},
-    basicstyle=\ttfamily\footnotesize\color{termfg},
+    basicstyle=\ttfamily\scriptsize\color{termfg},
     breaklines=true,
     keepspaces=true,
     numbers=none,
@@ -66,95 +65,70 @@
 
 \newpage
 
-\section{1. Implemented Architecture \& Core Logic}
-The dynamic cross-compiler maps C inputs safely through Tokenization, Syntax Analysis, Semantic Optimization, and Assembly translation routines. To preserve document lengths seamlessly, below are the core structural highlights driving the logic constraints mathematically.
+\section{1. Architecture Overview (Function Declarations)}
+To efficiently overview the engine constraints, below is the core Application Programming Interface (API) structural declarations tracking the 6-phase pipeline across memory dynamically:
 
-\subsection{Lexical \& Grammar Constraints (Front-End)}
-The Lexical structures (\texttt{lexer.l}) categorize variables and operations, while the \texttt{bison parser.y} algorithm ensures proper tree node mappings syntactically.
 \begin{lstlisting}[style=cstyle, language=C]
-// lexer.l (Token Core Definitions)
-"int"                  { return INT; }
-"printf"               { return PRINT; }
-[a-zA-Z_][a-zA-Z0-9_]* { yylval.str = strdup(yytext); return ID; }
-[0-9]+                 { yylval.num = atoi(yytext); return NUM; }
-"="                    { return ASSIGN; }
-"+"                    { return PLUS; }
+// --- 1. syntax definitions (parser.y & lexer.l interface) ---
+void yyerror(const char *s);
+int yylex(void);
+extern ASTNode* root;
 
-// parser.y (AST Core Hierarchy Grouping Segment)
-expr: expr PLUS expr  { $$ = create_node(NODE_ADD, $1, $3); }
-    | expr MINUS expr { $$ = create_node(NODE_SUB, $1, $3); }
-    | expr MUL expr   { $$ = create_node(NODE_MUL, $1, $3); }
-    | NUM             { $$ = create_num_node($1); }
-    | ID              { $$ = create_id_node($1); }
-    ;
+// --- 2. Abstract Syntax Tree Structures (compiler.h) ---
+typedef enum { NODE_PROGRAM, NODE_VAR_DECL, NODE_ASSIGN, NODE_ADD, NODE_SUB... } NodeType;
+typedef struct ASTNode { NodeType type; char* name; int value; struct ASTNode* left... }
+ASTNode* create_node(NodeType type, ASTNode* left, ASTNode* right);
+
+// --- 3. Memory & Symbol Table Analysis ---
+typedef struct Symbol { char* name; int offset; struct Symbol* next; } Symbol;
+void insert_symbol(char* name);
+Symbol* lookup_symbol(char* name);
+
+// --- 4. Three-Address Code (TAC/IR) Generator ---
+typedef enum { IR_ASSIGN, IR_ADD, IR_SUB, IR_MUL, IR_DIV, IR_PRINT... } IROp;
+typedef struct IRCode { IROp op; char* result; char* arg... } IRCode;
+void generate_tac(ASTNode* node);
+
+// --- 5. Global Constant Optimization & Dead Code Target Array---
+void phase_semantic_analysis(ASTNode* node);
+void phase_ir_generation(ASTNode* node);
+void phase_optimization(void);
+void phase_target_code_generation(void);
 \end{lstlisting}
 
-\subsection{Intelligent Optimizations (Back-End Engine)}
-The recursive optimizer (\texttt{compiler.c}) tracks dynamically stored assignments and uses mathematically sound equations directly to execute Constant Sub-Expressions globally across the tree.
-\begin{lstlisting}[style=cstyle, language=C]
-void phase_optimization() {
-    int changed = 1;
-    while (changed) {
-        changed = 0; ConstEnv* env = NULL; IRCode* curr = ir_head;
-        while (curr != NULL) {
-            // 1. Constant Value Propagation Framework
-            if (curr->arg1 && !is_number(curr->arg1)) {
-                char* val = get_env(env, curr->arg1);
-                if (val) { curr->arg1 = strdup(val); changed = 1; }
-            }
-            // 2. Global Statically Folded Parameters Setup
-            if ((curr->op == IR_ADD || curr->op == IR_SUB) &&
-                curr->arg1 && curr->arg2 && is_number(curr->arg1) && is_number(curr->arg2)) {
-                int res = atoi(curr->arg1) + atoi(curr->arg2); /* Folds Equation */
-                sprintf(buf, "%d", res);
-                curr->op = IR_ASSIGN; curr->arg1 = strdup(buf); changed = 1;
-            }
-            // 3. Isolated Redundant \& Dead Instruction Tracking
-            if (curr->op == IR_ASSIGN) {
-                char* existing = get_env(env, curr->result);
-                if (existing && strcmp(existing, curr->arg1) == 0) {
-                    curr->op = IR_NOP; /* Brutally eliminates redundant assignments! */
-                    changed = 1;
-                } else update_env(&env, curr->result, curr->arg1);
-            }
-            curr = curr->next;
-        }
-    }
-}
-\end{lstlisting}
-
-\newpage
 \section{2. Input Passed Through Execution}
-The input code features identical isolated instructions specifically placed securely to mathematically test if the Redundancy Subsystem tracks identically stored constants properly.
 \begin{lstlisting}[style=cstyle, language=C]
 // tests/test.c
 #include <stdio.h>
 
 int main() {
-  int x; int y; int z;
+  int x;
+  int y;
+  int z;
   y = 10;
   z = 20;
 
   x = y + z;
-  x = y + z; // Dead logic duplicate assignment successfully checked
+  x = y + z;
 
   printf("%d", x);
   y = z * 5;
-  y = z * 5; // Second redundant test constraints
+  y = z * 5;
   printf("%d", y);
-
   z = x - y;
   printf("%d", z);
   return 0;
 }
 \end{lstlisting}
 
-\section{3. Output Generation}
-The execution outputs properly visualize the engine structurally generating branches mathematically traversing the assignments directly inside the stack offset logic constraints statically.
+\newpage
+\section{3. Outputs Generated}
 
 \subsection{Phase Visualization Terminal Execution Log}
 \begin{mdframed}[backgroundcolor=termbg, fontcolor=termfg]
 \begin{verbatim}
+=== Compilation Phases (Tiny-C to x86 NASM) ===
+
 1. Lexical Analysis
    -> Tokenization rules established via flex.
 
@@ -164,23 +138,65 @@ The execution outputs properly visualize the engine structurally generating bran
    === AST Visualization ===
   |   | VarDecl
   |   |   | ID(x)
+  |   | VarDecl
+  |   |   | ID(y)
+  |   | VarDecl
+  |   |   | ID(z)
+  |   | Assign
+  |   |   | ID(y)
+  |   |   | NUM(10)
+  |   | Assign
+  |   |   | ID(z)
+  |   |   | NUM(20)
   |   | Assign
   |   |   | ID(x)
   |   |   | Add
   |   |   |   | ID(y)
   |   |   |   | ID(z)
-  ...
+  |   | Assign
+  |   |   | ID(x)
+  |   |   | Add
+  |   |   |   | ID(y)
+  |   |   |   | ID(z)
+  |   | Print
+  |   |   | ID(x)
+  |   | Assign
+  |   |   | ID(y)
+  |   |   | Mul
+  |   |   |   | ID(z)
+  |   |   |   | NUM(5)
+  |   | Assign
+  |   |   | ID(y)
+  |   |   | Mul
+  |   |   |   | ID(z)
+  |   |   |   | NUM(5)
+  |   | Print
+  |   |   | ID(y)
+  |   | Assign
+  |   |   | ID(z)
+  |   |   | Sub
+  |   |   |   | ID(x)
+  |   |   |   | ID(y)
+  |   | Print
+  |   |   | ID(z)
    =========================
 
 3. Semantic Analysis
-   === Symbol Table (Physical x86 Stack Mappings) ===
+   -> Scopes analyzed. Type-checking and bounds verified in Symbol Table.
+
+   === Symbol Table ===
   | Variable: z          -> Stack Offset: ebp-12
   | Variable: y          -> Stack Offset: ebp-8
   | Variable: x          -> Stack Offset: ebp-4
    ====================
 
 4. Intermediate Code Generation
+   -> Lowered AST into Three-Address Code format with temporary allocations.
+
    === TAC Generation ===
+  | DECLARE x
+  | DECLARE y
+  | DECLARE z
   | y = 10
   | z = 20
   | t1 = y + z
@@ -188,10 +204,19 @@ The execution outputs properly visualize the engine structurally generating bran
   | t2 = y + z
   | x = t2
   | PRINT x
-  ...
+  | t3 = z * 5
+  | y = t3
+  | t4 = z * 5
+  | y = t4
+  | PRINT y
+  | t5 = x - y
+  | z = t5
+  | PRINT z
    ======================
 
-5. Code Optimization (The advanced isolated optimizations tracking constraints!)
+5. Code Optimization
+   -> Executed AST Constant Folding on static segments.
+
    === Optimized TAC ===
   | DECLARE x
   | DECLARE y
@@ -210,41 +235,59 @@ The execution outputs properly visualize the engine structurally generating bran
   | z = -70
   | PRINT -70
    =====================
+
 6. Target Code Generation
    -> Emitted 32-bit x86 NASM instruction set to 'output.asm'.
+
+=== Compilation Succeeded ===
 \end{verbatim}
 \end{mdframed}
 
+\newpage
 \subsection{Native x86 Assembly Translation (output.asm)}
-The optimized array outputs identically without pulling dynamic variables via constants bypassing independent constraints securely statically!
-
-\begin{lstlisting}[style=cstyle]
+\begin{lstlisting}[style=termstyle]
+section .data
 section .text
     global _start
 
 _start:
-    push ebp               ; Baseline Execution Frame
+    push ebp
     mov ebp, esp
-    sub esp, 4096          ; Pre-allocate Safe Stack Variable Memory
+    sub esp, 4096
 
-    ; The optimized operations print variables identically formatted 
-    ; inside static variables stripped of useless memory pointers!
+    mov eax, 10
+    mov dword [ebp-8], eax ; store y
+    mov eax, 20
+    mov dword [ebp-12], eax ; store z
+    mov eax, 30
+    mov dword [ebp-16], eax ; store t1
+    mov eax, 30
+    mov dword [ebp-4], eax ; store x
+    mov eax, 30
+    mov dword [ebp-20], eax ; store t2
     mov eax, 30
     push eax
     call print_num
     add esp, 4
-
+    mov eax, 100
+    mov dword [ebp-24], eax ; store t3
+    mov eax, 100
+    mov dword [ebp-8], eax ; store y
+    mov eax, 100
+    mov dword [ebp-28], eax ; store t4
     mov eax, 100
     push eax
     call print_num
     add esp, 4
-    
+    mov eax, -70
+    mov dword [ebp-32], eax ; store t5
+    mov eax, -70
+    mov dword [ebp-12], eax ; store z
     mov eax, -70
     push eax
     call print_num
     add esp, 4
 
-    ; System Exit
     mov esp, ebp
     pop ebp
     mov eax, 1
@@ -252,8 +295,37 @@ _start:
     int 0x80
 
 print_num:
-    ; Bypass LibC custom NASM system printing procedure...
-    ; ... (prints strictly safely executing parameters blindly outputting strings) ...
+    push ebp
+    mov ebp, esp
+    sub esp, 16
+    mov eax, [ebp+8]
+    mov ecx, 10
+    mov ebx, ebp
+    dec ebx
+    mov byte [ebx], 10
+    test eax, eax
+    jns .convert
+    neg eax
+.convert:
+    xor edx, edx
+    div ecx
+    add dl, '0'
+    dec ebx
+    mov [ebx], dl
+    test eax, eax
+    jnz .convert
+    mov eax, [ebp+8]
+    test eax, eax
+    jns .write
+    dec ebx
+    mov byte [ebx], '-'
+.write:
+    mov eax, 4
+    mov ecx, ebx
+    mov ebx, 1
+    mov edx, ebp
+    sub edx, ecx
+    int 0x80
     leave
     ret
 \end{lstlisting}
