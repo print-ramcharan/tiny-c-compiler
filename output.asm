@@ -7,33 +7,35 @@ _start:
     mov ebp, esp
     sub esp, 4096
 
-    mov eax, 15
-    mov dword [ebp-4], eax ; store a
     mov eax, 10
-    mov dword [ebp-8], eax ; store b
+    mov dword [ebp-8], eax ; store y
     mov eax, 20
-    mov dword [ebp-20], eax ; store t1
-    mov eax, 20
-    mov dword [ebp-8], eax ; store b
-    mov eax, 8
-    mov dword [ebp-24], eax ; store t2
-    mov eax, 8
-    mov dword [ebp-16], eax ; store x
-    mov eax, 35
-    mov dword [ebp-28], eax ; store t3
-    mov eax, 27
-    mov dword [ebp-32], eax ; store t4
-    mov eax, 27
-    mov dword [ebp-12], eax ; store result
-    mov eax, 15
+    mov dword [ebp-12], eax ; store z
+    mov eax, 30
+    mov dword [ebp-16], eax ; store t1
+    mov eax, 30
+    mov dword [ebp-4], eax ; store x
+    mov eax, 30
+    mov dword [ebp-20], eax ; store t2
+    mov eax, 30
     push eax
     call print_num
     add esp, 4
-    mov eax, 20
+    mov eax, 100
+    mov dword [ebp-24], eax ; store t3
+    mov eax, 100
+    mov dword [ebp-8], eax ; store y
+    mov eax, 100
+    mov dword [ebp-28], eax ; store t4
+    mov eax, 100
     push eax
     call print_num
     add esp, 4
-    mov eax, 27
+    mov eax, -70
+    mov dword [ebp-32], eax ; store t5
+    mov eax, -70
+    mov dword [ebp-12], eax ; store z
+    mov eax, -70
     push eax
     call print_num
     add esp, 4
