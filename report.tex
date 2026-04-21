@@ -1,0 +1,261 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tgpagella} % Book Antiqua / Palatino font
+\usepackage[T1]{fontenc}
+\usepackage{mdframed}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{termbg}{rgb}{0.1,0.1,0.1}
+\definecolor{termfg}{rgb}{0.9,0.9,0.9}
+
+\lstdefinestyle{cstyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    tabsize=2
+}
+
+\lstdefinestyle{termstyle}{
+    backgroundcolor=\color{termbg},
+    basicstyle=\ttfamily\footnotesize\color{termfg},
+    breaklines=true,
+    keepspaces=true,
+    numbers=none,
+    showspaces=false,
+    showstringspaces=false
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{3cm}
+    
+    {\Huge\bfseries Compiler Design Project\par}
+    \vspace{2cm}
+    
+    {\Large\bfseries Project Topic:\par}
+    \vspace{0.5cm}
+    {\large Using any programming language develop a Cross compiler for another programming language. [L5, CO5]\par}
+    
+    \vspace{4cm}
+    
+    {\Large \textbf{Submitted By:}\par}
+    \vspace{0.5cm}
+    {\Large Polabathina Ramcharan Teja\par}
+    {\Large Roll No: 160123733303\par}
+    {\Large Section: CSE - 1\par}
+    
+    \vfill
+\end{titlepage}
+
+\newpage
+
+\section{1. Implemented Architecture \& Core Logic}
+The dynamic cross-compiler maps C inputs safely through Tokenization, Syntax Analysis, Semantic Optimization, and Assembly translation routines. To preserve document lengths seamlessly, below are the core structural highlights driving the logic constraints mathematically.
+
+\subsection{Lexical \& Grammar Constraints (Front-End)}
+The Lexical structures (\texttt{lexer.l}) categorize variables and operations, while the \texttt{bison parser.y} algorithm ensures proper tree node mappings syntactically.
+\begin{lstlisting}[style=cstyle, language=C]
+// lexer.l (Token Core Definitions)
+"int"                  { return INT; }
+"printf"               { return PRINT; }
+[a-zA-Z_][a-zA-Z0-9_]* { yylval.str = strdup(yytext); return ID; }
+[0-9]+                 { yylval.num = atoi(yytext); return NUM; }
+"="                    { return ASSIGN; }
+"+"                    { return PLUS; }
+
+// parser.y (AST Core Hierarchy Grouping Segment)
+expr: expr PLUS expr  { $$ = create_node(NODE_ADD, $1, $3); }
+    | expr MINUS expr { $$ = create_node(NODE_SUB, $1, $3); }
+    | expr MUL expr   { $$ = create_node(NODE_MUL, $1, $3); }
+    | NUM             { $$ = create_num_node($1); }
+    | ID              { $$ = create_id_node($1); }
+    ;
+\end{lstlisting}
+
+\subsection{Intelligent Optimizations (Back-End Engine)}
+The recursive optimizer (\texttt{compiler.c}) tracks dynamically stored assignments and uses mathematically sound equations directly to execute Constant Sub-Expressions globally across the tree.
+\begin{lstlisting}[style=cstyle, language=C]
+void phase_optimization() {
+    int changed = 1;
+    while (changed) {
+        changed = 0; ConstEnv* env = NULL; IRCode* curr = ir_head;
+        while (curr != NULL) {
+            // 1. Constant Value Propagation Framework
+            if (curr->arg1 && !is_number(curr->arg1)) {
+                char* val = get_env(env, curr->arg1);
+                if (val) { curr->arg1 = strdup(val); changed = 1; }
+            }
+            // 2. Global Statically Folded Parameters Setup
+            if ((curr->op == IR_ADD || curr->op == IR_SUB) &&
+                curr->arg1 && curr->arg2 && is_number(curr->arg1) && is_number(curr->arg2)) {
+                int res = atoi(curr->arg1) + atoi(curr->arg2); /* Folds Equation */
+                sprintf(buf, "%d", res);
+                curr->op = IR_ASSIGN; curr->arg1 = strdup(buf); changed = 1;
+            }
+            // 3. Isolated Redundant \& Dead Instruction Tracking
+            if (curr->op == IR_ASSIGN) {
+                char* existing = get_env(env, curr->result);
+                if (existing && strcmp(existing, curr->arg1) == 0) {
+                    curr->op = IR_NOP; /* Brutally eliminates redundant assignments! */
+                    changed = 1;
+                } else update_env(&env, curr->result, curr->arg1);
+            }
+            curr = curr->next;
+        }
+    }
+}
+\end{lstlisting}
+
+\newpage
+\section{2. Input Passed Through Execution}
+The input code features identical isolated instructions specifically placed securely to mathematically test if the Redundancy Subsystem tracks identically stored constants properly.
+\begin{lstlisting}[style=cstyle, language=C]
+// tests/test.c
+#include <stdio.h>
+
+int main() {
+  int x; int y; int z;
+  y = 10;
+  z = 20;
+
+  x = y + z;
+  x = y + z; // Dead logic duplicate assignment successfully checked
+
+  printf("%d", x);
+  y = z * 5;
+  y = z * 5; // Second redundant test constraints
+  printf("%d", y);
+
+  z = x - y;
+  printf("%d", z);
+  return 0;
+}
+\end{lstlisting}
+
+\section{3. Output Generation}
+The execution outputs properly visualize the engine structurally generating branches mathematically traversing the assignments directly inside the stack offset logic constraints statically.
+
+\subsection{Phase Visualization Terminal Execution Log}
+\begin{mdframed}[backgroundcolor=termbg, fontcolor=termfg]
+\begin{verbatim}
+1. Lexical Analysis
+   -> Tokenization rules established via flex.
+
+2. Syntax Analysis
+   -> Abstract Syntax Tree successfully generated.
+
+   === AST Visualization ===
+  |   | VarDecl
+  |   |   | ID(x)
+  |   | Assign
+  |   |   | ID(x)
+  |   |   | Add
+  |   |   |   | ID(y)
+  |   |   |   | ID(z)
+  ...
+   =========================
+
+3. Semantic Analysis
+   === Symbol Table (Physical x86 Stack Mappings) ===
+  | Variable: z          -> Stack Offset: ebp-12
+  | Variable: y          -> Stack Offset: ebp-8
+  | Variable: x          -> Stack Offset: ebp-4
+   ====================
+
+4. Intermediate Code Generation
+   === TAC Generation ===
+  | y = 10
+  | z = 20
+  | t1 = y + z
+  | x = t1
+  | t2 = y + z
+  | x = t2
+  | PRINT x
+  ...
+   ======================
+
+5. Code Optimization (The advanced isolated optimizations tracking constraints!)
+   === Optimized TAC ===
+  | DECLARE x
+  | DECLARE y
+  | DECLARE z
+  | y = 10
+  | z = 20
+  | t1 = 30
+  | x = 30
+  | t2 = 30
+  | PRINT 30
+  | t3 = 100
+  | y = 100
+  | t4 = 100
+  | PRINT 100
+  | t5 = -70
+  | z = -70
+  | PRINT -70
+   =====================
+6. Target Code Generation
+   -> Emitted 32-bit x86 NASM instruction set to 'output.asm'.
+\end{verbatim}
+\end{mdframed}
+
+\subsection{Native x86 Assembly Translation (output.asm)}
+The optimized array outputs identically without pulling dynamic variables via constants bypassing independent constraints securely statically!
+
+\begin{lstlisting}[style=cstyle]
+section .text
+    global _start
+
+_start:
+    push ebp               ; Baseline Execution Frame
+    mov ebp, esp
+    sub esp, 4096          ; Pre-allocate Safe Stack Variable Memory
+
+    ; The optimized operations print variables identically formatted 
+    ; inside static variables stripped of useless memory pointers!
+    mov eax, 30
+    push eax
+    call print_num
+    add esp, 4
+
+    mov eax, 100
+    push eax
+    call print_num
+    add esp, 4
+    
+    mov eax, -70
+    push eax
+    call print_num
+    add esp, 4
+
+    ; System Exit
+    mov esp, ebp
+    pop ebp
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80
+
+print_num:
+    ; Bypass LibC custom NASM system printing procedure...
+    ; ... (prints strictly safely executing parameters blindly outputting strings) ...
+    leave
+    ret
+\end{lstlisting}
+
+\end{document}
