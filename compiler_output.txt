@@ -1,0 +1,113 @@
+=== Compilation Phases (Tiny-C to x86 NASM) ===
+
+1. Lexical Analysis
+   -> Tokenization rules established via flex.
+
+2. Syntax Analysis
+   -> Abstract Syntax Tree successfully generated.
+
+   === AST Visualization ===
+  |   | VarDecl
+  |   |   | ID(x)
+  |   | VarDecl
+  |   |   | ID(y)
+  |   | VarDecl
+  |   |   | ID(z)
+  |   | Assign
+  |   |   | ID(y)
+  |   |   | NUM(10)
+  |   | Assign
+  |   |   | ID(z)
+  |   |   | NUM(20)
+  |   | Assign
+  |   |   | ID(x)
+  |   |   | Add
+  |   |   |   | ID(y)
+  |   |   |   | ID(z)
+  |   | Assign
+  |   |   | ID(x)
+  |   |   | Add
+  |   |   |   | ID(y)
+  |   |   |   | ID(z)
+  |   | Print
+  |   |   | ID(x)
+  |   | Assign
+  |   |   | ID(y)
+  |   |   | Mul
+  |   |   |   | ID(z)
+  |   |   |   | NUM(5)
+  |   | Assign
+  |   |   | ID(y)
+  |   |   | Mul
+  |   |   |   | ID(z)
+  |   |   |   | NUM(5)
+  |   | Print
+  |   |   | ID(y)
+  |   | Assign
+  |   |   | ID(z)
+  |   |   | Sub
+  |   |   |   | ID(x)
+  |   |   |   | ID(y)
+  |   | Print
+  |   |   | ID(z)
+   =========================
+
+3. Semantic Analysis
+   -> Scopes analyzed. Type-checking and bounds verified in Symbol Table.
+
+   === Symbol Table ===
+  | Variable: z          -> Stack Offset: ebp-12
+  | Variable: y          -> Stack Offset: ebp-8
+  | Variable: x          -> Stack Offset: ebp-4
+   ====================
+
+4. Intermediate Code Generation
+   -> Lowered AST into Three-Address Code format with temporary allocations.
+
+   === TAC Generation ===
+  | DECLARE x
+  | DECLARE y
+  | DECLARE z
+  | y = 10
+  | z = 20
+  | t1 = y + z
+  | x = t1
+  | t2 = y + z
+  | x = t2
+  | PRINT x
+  | t3 = z * 5
+  | y = t3
+  | t4 = z * 5
+  | y = t4
+  | PRINT y
+  | t5 = x - y
+  | z = t5
+  | PRINT z
+   ======================
+
+5. Code Optimization
+   -> Executed AST Constant Folding on static segments.
+
+   === Optimized TAC ===
+  | DECLARE x
+  | DECLARE y
+  | DECLARE z
+  | y = 10
+  | z = 20
+  | t1 = 30
+  | x = 30
+  | t2 = 30
+  | PRINT 30
+  | t3 = 100
+  | y = 100
+  | t4 = 100
+  | PRINT 100
+  | t5 = -70
+  | z = -70
+  | PRINT -70
+   =====================
+
+6. Target Code Generation
+   -> Emitted 32-bit x86 NASM instruction set to 'output.asm'.
+
+=== Compilation Succeeded ===
